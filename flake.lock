@@ -42,6 +42,26 @@
         "type": "github"
       }
     },
+    "comfyui-strix": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795230100,
+        "narHash": "sha256-Ivl/F4zoZnO+E6Rnsx9jQYr1MV0qo9V8PqsBQzbr6ms=",
+        "owner": "shashinh",
+        "repo": "nix-comfyui-strix",
+        "rev": "b4310ad377b63e8bfdc3a375c96fb79c7715a571",
+        "type": "github"
+      },
+      "original": {
+        "owner": "shashinh",
+        "repo": "nix-comfyui-strix",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1793836618,
@@ -456,6 +476,7 @@
     "root": {
       "inputs": {
         "claude-code-statusline": "claude-code-statusline",
+        "comfyui-strix": "comfyui-strix",
         "disko": "disko",
         "flake-file": "flake-file",
         "flake-parts": "flake-parts",

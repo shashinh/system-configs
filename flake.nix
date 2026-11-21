@@ -10,6 +10,10 @@
       url = "github:shashinh/claude-code-statusline";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    comfyui-strix = {
+      url = "github:shashinh/nix-comfyui-strix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";

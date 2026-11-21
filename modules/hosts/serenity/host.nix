@@ -33,6 +33,7 @@
       llama-swap
       podman
       gufo
+      comfyui
       open-webui
       syncthing
       searxng
