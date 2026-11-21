@@ -43,6 +43,9 @@
 
         # Nix
         nixfmt
+
+        # Git
+        gh
       ];
 
       environment.variables.RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
