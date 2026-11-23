@@ -200,6 +200,8 @@
       vim.cmd("set cc=80")
       vim.cmd("set autoread")
 
+      vim.opt.mouse = "a"
+
       vim.g.mapleader = " "
       vim.g.maplocalleader = "\\"
     '';
