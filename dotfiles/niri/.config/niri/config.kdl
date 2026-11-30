@@ -404,7 +404,7 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
-    Mod+T hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
+    Mod+T hotkey-overlay-title="Open a Terminal" { spawn "xdg-terminal-exec"; }
     Mod+E hotkey-overlay-title="Open a File Browser: Thunar" { spawn "thunar"; }
     Mod+B hotkey-overlay-title="Open a Web Browser: Firefox" { spawn "firefox"; }
     Mod+Shift+B hotkey-overlay-title="Open a Web Browser: Firefox (Private)" { spawn-sh "firefox --private-window"; }
