@@ -13,6 +13,7 @@
     nv = "nvim";
     cc = "claude";
     vsc = "code";
+    yy = "yazi";
     # crisp man summaries
     man = "tldr";
     top = "btop";
