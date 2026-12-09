@@ -99,7 +99,8 @@ modules/
                            home-manager wiring for the whole feature),
                            dotfiles.nix (vendored config layer),
                            wallhaven-secret.nix (sops-rendered plugin key)
-    gaming.nix             Steam, emulators, controller/mouse tooling
+    gaming.nix             Steam, emulators, controller/mouse tooling (imports lutris)
+    lutris.nix             Lutris alone, for hosts without the gaming stack
     fingerprint.nix        fprintd + PAM wiring (hosts with a reader)
     printing.nix           CUPS + the UT CS department printer
     lact.nix  nas.nix      GPU monitoring daemon; CIFS NAS mount

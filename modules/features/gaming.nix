@@ -1,16 +1,14 @@
 # Gaming stack: Steam and friends, emulators, controller/mouse tooling.
+# Lutris comes from its own feature (lutris.nix), imported here.
+{ inputs, ... }:
 {
   flake.modules.nixos.gaming =
     { lib, pkgs, ... }:
     {
-      # lutris's FHS env still lists gtk2, which nixpkgs marks broken ahead of
-      # its removal (nixpkgs#410814). Downgrade to a warning; drop this once
-      # lutris stops pulling gtk2 in.
-      nixpkgs.config.problems.handlers."gtk+".broken = "warn";
+      imports = [ inputs.self.modules.nixos.lutris ];
 
       environment.systemPackages = with pkgs; [
         steam
-        lutris
         steamtinkerlaunch
         mangohud
         # ffmpeg 9.0 (nixpkgs default) removed AVCodec.pix_fmts/sample_fmts, which

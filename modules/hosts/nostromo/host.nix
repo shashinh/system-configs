@@ -28,6 +28,7 @@
       backup
       syncthing
       developer
+      lutris
     ];
 
     networking.hostName = "nostromo";
