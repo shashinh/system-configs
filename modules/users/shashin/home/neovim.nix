@@ -167,6 +167,11 @@
   #   <C-w>v / <C-w>s   vertical / horizontal split
   #   <C-w>h/j/k/l   move between windows
   #   <C-w>]         go to definition in a new split
+  #
+  # Sessions (a bare `nvim` restores the directory's last session)
+  #   <leader>qs     restore this directory's session
+  #   <leader>qS     pick a session to restore
+  #   <leader>qd     don't save a session on exit
   # ───────────────────────────────────────────────────────────────────────
 
   programs.neovim = {
@@ -421,6 +426,78 @@
           -- the window (unlike :bw, which hands the freed space to whatever
           -- window is left — e.g. neo-tree filling the screen).
           vim.keymap.set('n', '<leader>bd', ':Bdelete<CR>', { desc = 'Delete buffer, keep window' })
+        '';
+      }
+
+      {
+        plugin = persistence-nvim;
+        type = "lua";
+        config = ''
+          -- Per-directory sessions: a bare `nvim` reopens the buffers,
+          -- splits, tabs and cursor positions that were open the last time
+          -- nvim exited in that directory. Sessions live in
+          -- ~/.local/state/nvim/sessions/, one per directory and git branch
+          -- (a branch without its own session falls back to the
+          -- directory's).
+          --
+          -- 'blank' and 'terminal' are left out of the defaults so special
+          -- windows (neo-tree, terminals) are dropped rather than coming
+          -- back as empty splits.
+          vim.opt.sessionoptions = { 'buffers', 'curdir', 'folds', 'help', 'tabpages', 'winsize' }
+
+          local persistence = require('persistence')
+          persistence.setup()
+
+          -- Opening a project means a bare `nvim` or a single directory
+          -- argument (`nvim .`, `nvim ~/src/foo`). With file arguments or
+          -- piped stdin (`nvim file`, git commit, `... | nvim`) nothing is
+          -- restored and saving is switched off, so a one-off edit never
+          -- overwrites the directory's session.
+          local dir = nil
+          if vim.fn.argc() == 1 and vim.fn.isdirectory(vim.fn.argv(0)) == 1 then
+            dir = vim.fn.fnamemodify(vim.fn.argv(0), ':p')
+          end
+          local project = vim.fn.argc() == 0 or dir ~= nil
+          if not project then persistence.stop() end
+          vim.api.nvim_create_autocmd('StdinReadPre', {
+            callback = function()
+              project = false
+              persistence.stop()
+            end,
+          })
+          vim.api.nvim_create_autocmd('VimEnter', {
+            -- nested, so FileType/LSP autocmds fire for the restored buffers
+            nested = true,
+            callback = function()
+              if not project then return end
+              if not dir then
+                persistence.load()
+                return
+              end
+              -- Sessions are keyed by the working directory, so the
+              -- directory given on the command line becomes it. The
+              -- argument list is cleared to keep it out of the session.
+              vim.cmd.cd(vim.fn.fnameescape(dir))
+              vim.cmd('silent! %argdelete')
+              -- neo-tree takes over the directory buffer in a scheduled
+              -- callback, swapping an empty buffer into the window. The
+              -- session has to load after that or it gets swapped out too,
+              -- hence the schedule. The tree is closed first so the session
+              -- loads into an ordinary window, then shown again in the
+              -- sidebar without taking focus.
+              vim.schedule(function()
+                vim.cmd('silent! Neotree close')
+                persistence.load()
+                if vim.v.this_session ~= "" then
+                  vim.cmd('Neotree filesystem show left')
+                end
+              end)
+            end,
+          })
+
+          vim.keymap.set('n', '<leader>qs', persistence.load, { desc = 'Restore session for this directory' })
+          vim.keymap.set('n', '<leader>qS', persistence.select, { desc = 'Pick a session to restore' })
+          vim.keymap.set('n', '<leader>qd', persistence.stop, { desc = 'Do not save a session on exit' })
         '';
       }
 
