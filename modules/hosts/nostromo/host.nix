@@ -20,6 +20,7 @@
       greetd
       niri
       noctalia
+      umbriel
       fingerprint
       printing
       thunar
