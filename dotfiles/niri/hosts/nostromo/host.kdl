@@ -145,6 +145,11 @@ binds {
     // Turn the internal display on/off, for when the laptop is docked to the
     // external monitors (untested).
     Mod+Shift+1 hotkey-overlay-title="Turn on/off eDP-1" {spawn-sh "niri msg outputs | grep -n2 eDP | grep -q Disabled && { echo off; niri msg output eDP-1 on; } || { echo on; niri msg output eDP-1 off; }";}
+
+    // Toggle the internal display between normal and rotated 90° (counter-
+    // clockwise). The change is runtime-only: a config reload or restart
+    // returns to the transform set in the output block above.
+    Mod+Shift+2 hotkey-overlay-title="Rotate eDP-1 by 90°" {spawn-sh "case $(niri msg --json outputs | jq -r --arg o eDP-1 '.[$o].logical.transform') in Normal) t=90;; *) t=normal;; esac; niri msg output eDP-1 transform $t";}
 }
 
 workspace "chat" {
