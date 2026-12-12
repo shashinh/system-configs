@@ -3,8 +3,11 @@
     { ... }:
 
 # Ports the mime associations KDE had set up imperatively in
-# ~/.config/mimeapps.list into home-manager, plus Thunar as the default file
-# manager (inode/directory).
+# ~/.config/mimeapps.list into home-manager.
+#
+# inode/directory is deliberately absent: the file manager feature sets the
+# default file manager system-wide (/etc/xdg/mimeapps.list), and an entry
+# here would override it.
 #
 let
   associations = {
@@ -71,7 +74,6 @@ in
     enable = true;
     associations.added = associations;
     defaultApplications = associations // {
-      "inode/directory" = "thunar.desktop";
       # TODO, here, or in associations?
       "application/pdf" = "org.kde.okular.desktop";
     };

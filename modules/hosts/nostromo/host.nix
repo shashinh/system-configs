@@ -23,7 +23,7 @@
       umbriel
       fingerprint
       printing
-      thunar
+      luciole
       claude-skills
       texlive
       backup

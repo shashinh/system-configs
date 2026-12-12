@@ -18,12 +18,12 @@
       shashin
       home-shashin
       # Features (modules/features/) — importing is what enables them.
-      # Desktop: greetd + niri + noctalia (+ thunar). Emergency revert to
+      # Desktop: greetd + niri + noctalia (+ luciole). Emergency revert to
       # KDE: replace those three with `plasma` (see dotfiles/kde/README.md).
       greetd
       niri
       noctalia
-      thunar
+      luciole
       claude-skills
       gaming
       moonshine

@@ -12,8 +12,9 @@
 #   - $TERMINAL points at it for tools that follow that convention
 #     (xdg-terminal-exec accepts and drops a leading -e);
 #   - keybinds and scripts in dotfiles call it directly (niri's Mod+T);
-#   - Thunar's "Open Terminal Here" reaches it through an exo helper, see
-#     modules/features/thunar.nix.
+#   - Luciole's "Open Terminal Here" follows $TERMINAL
+#     (modules/features/luciole.nix); Thunar's reaches it through an exo
+#     helper (modules/features/thunar.nix).
 #
 # To switch terminals: install and configure the new one in its own module,
 # then set desktopId here, or per host in modules/hosts/<host>/. The ID is the

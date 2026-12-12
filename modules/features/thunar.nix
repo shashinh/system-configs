@@ -1,6 +1,20 @@
 # Thunar file manager, with its archive plugin actually functional.
 #
-# Two separate NixOS gotchas are handled here.
+# DORMANT: no host imports this feature; Luciole (modules/features/luciole.nix)
+# is the file manager. It is kept complete so Thunar can come back by adding
+# `thunar` to a host's imports and nothing else. Everything Thunar needs is
+# declared in this file.
+#
+# Running it beside Luciole works, with two things to know:
+#   - Luciole stays the default file manager: the inode/directory default
+#     here is a mkDefault and yields to the one Luciole sets.
+#   - Both packages ship a D-Bus service file for org.freedesktop.FileManager1
+#     ("show in folder"), and which one D-Bus activates is not defined.
+# For Thunar alone, swap the import. Applications' file pickers then fall
+# back to the GTK portal dialog, which is what Thunar always used.
+#
+# Three separate NixOS gotchas are handled here, plus the desktop services
+# Thunar expects a full Xfce or GNOME session to provide.
 #
 # 1. PLUGIN DISCOVERY. Thunar loads plugins only from its own lib/thunarx-3
 #    directory, fixed at build time, and thunarx offers no environment
@@ -40,8 +54,19 @@
 #    whole package would add its settings dialogs to the launcher and an
 #    xfsettingsd autostart entry.
 #
-# Enabling this also turns on programs.xfconf, which Thunar uses to persist
-# per-folder view settings.
+# 4. SESSION SERVICES. Outside Xfce nothing provides these, and Thunar
+#    degrades silently without them:
+#      - gvfs: the trash:// backend. Without it Delete bypasses Trash and is
+#        permanent. Also network locations and the drive list (with udisks2).
+#      - xfconf: where Thunar persists its preferences and per-folder view
+#        settings (list/icon/compact).
+#      - tumbler: the thumbnailer daemon Thunar asks for thumbnails over
+#        D-Bus. It is D-Bus activated, so enabling the service is enough.
+#
+# An fstab network mount that can be offline should carry x-gvfs-hide: gvfs
+# and Thunar stat every fstab mount point on launch and navigation, which
+# fires automounts and blocks on an unreachable server (see
+# modules/features/nas.nix).
 {
   flake.modules.nixos.thunar =
     {
@@ -73,6 +98,17 @@
       environment.etc."xdg/xfce4/helpers.rc".text = ''
         TerminalEmulator=xdg-terminal-exec
       '';
+
+      # See note 4.
+      services.gvfs.enable = true;
+      services.udisks2.enable = true;
+      programs.xfconf.enable = true;
+      services.tumbler.enable = true;
+
+      # Default file manager, system-wide (/etc/xdg/mimeapps.list). A user's
+      # own mimeapps.list wins per MIME type, so it must not name
+      # inode/directory itself.
+      xdg.mime.defaultApplications."inode/directory" = lib.mkDefault "thunar.desktop";
 
       programs.thunar = {
         enable = true;

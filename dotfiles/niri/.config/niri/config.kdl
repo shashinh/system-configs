@@ -406,7 +406,7 @@ binds {
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+T hotkey-overlay-title="Open a Terminal" { spawn "xdg-terminal-exec"; }
     Mod+E hotkey-overlay-title="Open a File Browser: Yazi" { spawn "kitty" "yazi"; }
-    Mod+Shift+E hotkey-overlay-title="Open alternate File Browser: Thunar" { spawn "thunar"; }
+    Mod+Shift+E hotkey-overlay-title="Open alternate File Browser: Luciole" { spawn "luciole"; }
     Mod+B hotkey-overlay-title="Open a Web Browser: Firefox" { spawn "firefox"; }
     Mod+Shift+B hotkey-overlay-title="Open a Web Browser: Firefox (Private)" { spawn-sh "firefox --private-window"; }
     // Noctalia IPC for Lock session.
