@@ -24,6 +24,7 @@
       fingerprint
       printing
       luciole
+      mpv
       claude-skills
       texlive
       backup

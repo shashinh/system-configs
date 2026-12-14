@@ -24,6 +24,7 @@
       niri
       noctalia
       luciole
+      mpv
       claude-skills
       gaming
       moonshine

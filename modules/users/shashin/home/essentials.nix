@@ -77,7 +77,6 @@
 
         # Media
         vlc
-        mpv
         gimp
         spotify
         stremio-linux-shell

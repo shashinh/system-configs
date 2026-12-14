@@ -100,6 +100,7 @@ modules/
                            dotfiles.nix (vendored config layer),
                            wallhaven-secret.nix (sops-rendered plugin key)
     umbriel.nix            the Umbriel compositor, stock install beside niri
+    mpv.nix                mpv + uosc UI as the default video player (needs HM)
     gaming.nix             Steam, emulators, controller/mouse tooling (imports lutris)
     lutris.nix             Lutris alone, for hosts without the gaming stack
     fingerprint.nix        fprintd + PAM wiring (hosts with a reader)

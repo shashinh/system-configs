@@ -93,13 +93,13 @@ needs a flake input declares it in the same file and imports the input's
 module itself (see `modules/features/noctalia/git-status.nix`). Moving a
 feature between hosts means editing two import lists. The file never moves.
 
-Existing feature names: plasma, greetd, niri, noctalia, luciole, thunar, gaming,
+Existing feature names: plasma, greetd, niri, noctalia, luciole, mpv, thunar, gaming,
 fingerprint, printing, lact, nas, llama-swap, open-webui, searxng,
 claude-skills. Dependencies: llama-swap depends on lact's group. plasma and
 greetd are mutually exclusive, because both claim the display manager
    (plasma is dormant: the KDE revert for serenity, see dotfiles/kde/README.md). thunar is dormant too: luciole is the file
 manager, and thunar.nix is kept whole so that importing it brings Thunar back. niri,
-noctalia, luciole and claude-skills need home-manager on the host (see next).
+noctalia, luciole, mpv and claude-skills need home-manager on the host (see next).
 
 ### Feature with a home-manager half
 
