@@ -22,6 +22,7 @@
       # KDE: replace those three with `plasma` (see dotfiles/kde/README.md).
       greetd
       niri
+      umbriel
       noctalia
       luciole
       mpv
