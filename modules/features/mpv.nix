@@ -30,9 +30,24 @@
 #
 # All of mpv's stock bindings stay as they are.
 #
-# DEFAULT VIDEO PLAYER. Set in the user's mimeapps.list for every video type
-# mpv's own desktop entry claims. modules/users/shashin/home/default-apps.nix
-# deliberately names no video type, so there is nothing to override. With
+# ONE WINDOW. Opening files adds them to the running player's playlist
+# instead of starting over:
+#
+#   drag and drop   drag-and-drop=append: a file dropped on the window goes
+#                   to the end of the playlist. mpv's default (auto) follows
+#                   the desktop's drop action, which in practice replaces it.
+#   double click    files open through umpv, the helper shipped in the mpv
+#                   package (with its own umpv.desktop, NoDisplay). The first
+#                   one starts mpv listening on $XDG_RUNTIME_DIR/.umpv; later
+#                   ones are sent there with `loadfile … append-play`, from
+#                   any directory. Only an mpv that umpv started receives
+#                   them: one launched from a terminal stays separate. The
+#                   nixpkgs wrapper points umpv at this mpv, scripts included.
+#
+# DEFAULT VIDEO PLAYER. Set in the user's mimeapps.list, to umpv.desktop, for
+# every video type mpv's own desktop entry claims.
+# modules/users/shashin/home/default-apps.nix deliberately names no video
+# type, so there is nothing to override. With
 # this feature absent no default is declared and the desktop falls back to
 # whichever installed player advertises the type.
 #
@@ -47,7 +62,8 @@
     { lib, pkgs, ... }:
     let
       # The video (and video container/playlist) types from the MimeType=
-      # line of mpv.desktop. Audio types are left to the audio player.
+      # line of mpv.desktop (umpv.desktop claims the same list). Audio types
+      # are left to the audio player.
       videoTypes = [
         "application/mxf"
         "application/vnd.apple.mpegurl"
@@ -115,6 +131,8 @@
           osd-bar = "no";
           # Hardware decoding where the driver is known to be reliable.
           hwdec = "auto-safe";
+          # Dropped files join the playlist instead of replacing it.
+          drag-and-drop = "append";
         };
 
         bindings = {
@@ -125,6 +143,7 @@
         };
       };
 
-      xdg.mimeApps.defaultApplications = lib.genAttrs videoTypes (_: "mpv.desktop");
+      # umpv, not mpv: a double-clicked file joins the running player.
+      xdg.mimeApps.defaultApplications = lib.genAttrs videoTypes (_: "umpv.desktop");
     };
 }
