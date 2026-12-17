@@ -17,6 +17,10 @@ spawn-at-startup "xwayland-satellite"
 // start noctalia-shell at startup
 spawn-at-startup "noctalia"
 
+// KDE Connect tray icon (the Plasma widget's stand-in outside Plasma).
+// Also starts kdeconnectd if it isn't running yet.
+spawn-at-startup "kdeconnect-indicator"
+
 window-rule {
   // Rounded corners for a modern look.
   geometry-corner-radius 10
@@ -285,11 +289,7 @@ layout {
 
 }
 
-workspace "chat" {
-
-}
-
-// open chat apps in named workspace
+// open chat applications on a named workspace.
 window-rule {
   match app-id="signal"
   match app-id="slack"
@@ -300,6 +300,7 @@ window-rule {
 window-rule {
   match app-id="signal"
   match app-id="slack"
+  match app-id="vesktop"
   block-out-from "screencast"
 }
 
@@ -407,8 +408,9 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
-    Mod+T hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
-    Mod+E hotkey-overlay-title="Open a File Browser: Thunar" { spawn "thunar"; }
+    Mod+T hotkey-overlay-title="Open a Terminal" { spawn "xdg-terminal-exec"; }
+    Mod+E hotkey-overlay-title="Open a File Browser: Yazi" { spawn "kitty" "yazi"; }
+    Mod+Shift+E hotkey-overlay-title="Open alternate File Browser: Luciole" { spawn "luciole"; }
     Mod+B hotkey-overlay-title="Open a Web Browser: Firefox" { spawn "firefox"; }
     Mod+Shift+B hotkey-overlay-title="Open a Web Browser: Firefox (Private)" { spawn-sh "firefox --private-window"; }
     // Noctalia IPC for Lock session.
@@ -683,7 +685,7 @@ binds {
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
 
     // The quit action will show a confirmation dialog to avoid accidental exits.
-    Mod+Shift+E { quit; }
+    // Mod+Shift+E { quit; }
     Ctrl+Alt+Delete { quit; }
 
     // Powers off the monitors. To turn them back on, do any input like

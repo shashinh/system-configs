@@ -18,20 +18,29 @@
       shashin
       home-shashin
       # Features (modules/features/) — importing is what enables them.
-      # Desktop: greetd + niri + noctalia (+ thunar). Emergency revert to
+      # Desktop: greetd + niri + noctalia (+ luciole). Emergency revert to
       # KDE: replace those three with `plasma` (see dotfiles/kde/README.md).
       greetd
       niri
+      umbriel
       noctalia
-      thunar
+      luciole
+      mpv
       claude-skills
       gaming
       moonshine
       lact
       nas
+      jdownloader
       llama-swap
+      podman
+      gufo
+      comfyui
       open-webui
+      syncthing
       searxng
+      developer
+      nix-cache-server
     ];
 
     networking.hostName = "serenity";

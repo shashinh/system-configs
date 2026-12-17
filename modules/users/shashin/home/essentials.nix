@@ -59,8 +59,6 @@
         opencode
         onedrivegui
         libreoffice
-        tumbler # thumbnailer daemon Thunar talks to over D-Bus; registers its
-                # own dbus-activated service, so no extra wiring needed here
 
         # Communicators
         signal-desktop-libsecret
@@ -79,7 +77,6 @@
 
         # Media
         vlc
-        mpv
         gimp
         spotify
         stremio-linux-shell

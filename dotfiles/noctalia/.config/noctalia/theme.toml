@@ -19,5 +19,5 @@ source = "wallpaper"
 wallpaper_scheme = "m3-rainbow"
 
 [theme.templates]
-builtin_ids = [ "btop", "gtk3", "gtk4", "kcolorscheme", "kitty", "niri", "qt" ]
+builtin_ids = [ "btop", "gtk3", "gtk4", "kcolorscheme", "kitty", "luciole", "niri", "qt" ]
 community_ids = [ "pywalfox", "libreoffice", "neovim", "vscode", "fastfetch", "tmux", "yazi" ]

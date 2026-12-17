@@ -60,9 +60,15 @@ in
     enable = true;
     colorScheme = "dark";
 
+    # The one UI font size: GTK3, GTK4 and Qt (qt.nix) all render points at
+    # 96 dpi here, so this number is what every toolkit shows. Don't scale
+    # it with gtk-xft-dpi instead: GTK4 on Wayland ignores settings.ini's
+    # value (it takes text-scaling-factor from the settings portal), and Qt
+    # on Wayland ignores DPI overrides entirely, so only GTK3 obeyed it.
+    # (Was 12.5, i.e. the old 10pt at 120 dpi.)
     font = {
       name = "Noto Sans";
-      size = 10;
+      size = 11;
     };
 
     theme = {
@@ -70,38 +76,21 @@ in
       package = pkgs.adw-gtk3;
     };
 
-    # Papirus-Nord — the Nord recolour of Papirus — with folders pinned to
-    # "Polar Night 4" (Nord nord3, #4c566a).
+    # Stock Papirus-Dark (the same package the noctalia feature installs
+    # system-wide, so it comes from the binary cache). The Nord recolour with
+    # polarnight4 folders was dropped on 2026-12-17: it existed to theme
+    # Thunar's icons, and luciole (the file manager now) does its own Noctalia
+    # integration. Being an overrideAttrs, it was rebuilt locally after every
+    # nixpkgs update.
     #
     # Declared here rather than set through nwg-look because home-manager owns
     # BOTH sinks GTK reads: ~/.config/gtk-{3,4}.0/settings.ini (installed as
     # read-only store symlinks) and dconf org/gnome/desktop/interface.
     # nwg-look can only write the latter, so a choice made there survived
-    # until the next activation and was then reverted.
-    #
-    # The colour is applied with overrideAttrs instead of the package's own
-    # `accent` argument because of a typo in nixpkgs: its validAccents list
-    # contains "polarnight3" twice and omits "polarnight4", so
-    #   papirus-nord.override { accent = "polarnight4"; }
-    # fails lib.checkListOfEnum at eval time. Upstream's papirus-folders does
-    # accept polarnight4 and the icons ship in the source, so recolour after
-    # the default install. Remove this workaround once nixpkgs is fixed.
-    #
-    # Note this does NOT track the Noctalia palette. Icon themes have no
-    # composition point (no @import equivalent for ~2000 SVGs), so unlike the
-    # GTK colours below they cannot be a runtime-generated leaf file — the
-    # folder colour is a build-time package choice.
+    # until the next activation and was then reverted. qt.nix reads the name.
     iconTheme = {
       name = "Papirus-Dark";
-      package = pkgs.papirus-nord.overrideAttrs (old: {
-        postInstall = (old.postInstall or "") + ''
-          for theme in $out/share/icons/*; do
-            USER_HOME=$HOME DISABLE_UPDATE_ICON_CACHE=1 \
-              ./papirus-folders -t "$theme" -o -C polarnight4
-            gtk-update-icon-cache --force "$theme"
-          done
-        '';
-      });
+      package = pkgs.papirus-icon-theme;
     };
 
     # Noctalia writes its palette to ~/.config/gtk-{3,4}.0/noctalia.css, and
@@ -145,7 +134,6 @@ in
       gtk-decoration-layout = buttonLayout;
       gtk-primary-button-warps-slider = true;
       gtk-sound-theme-name = "ocean";
-      gtk-xft-dpi = 122880;
       gtk-toolbar-style = 3;
       gtk-button-images = true;
       gtk-menu-images = true;
@@ -160,7 +148,6 @@ in
       gtk-decoration-layout = buttonLayout;
       gtk-primary-button-warps-slider = true;
       gtk-sound-theme-name = "ocean";
-      gtk-xft-dpi = 122880;
       gtk-cursor-blink = true;
       gtk-cursor-blink-time = 1000;
     };

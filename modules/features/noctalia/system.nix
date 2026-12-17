@@ -5,15 +5,7 @@
 # recommendedServices is left off rather than re-asserting them opaquely.
 { inputs, ... }:
 {
-  # Noctalia — Quickshell-based desktop shell.
-  flake-file.inputs.noctalia = {
-    url = "github:noctalia-dev/noctalia";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-
   flake.modules.nixos.noctalia = {
-    imports = [ inputs.noctalia.nixosModules.default ];
-
     # Deliver the home-manager half of this feature (dotfiles.nix, and the
     # sops-rendered plugin settings in wallhaven-secret.nix) to every HM user
     # on the host. This is the single wiring point for the user-side config —
@@ -24,19 +16,12 @@
 
     programs.noctalia.enable = true;
 
-    # Xfconf: lets Thunar persist per-folder view settings (list/icon/compact).
-    programs.xfconf.enable = true;
-
-    # ── Removable media / trash ─────────────────────────────────────────────
-    # Thunar (GTK/gio-based) needs gvfs for the trash:// backend — without it,
-    # deletes bypass Trash entirely and are permanent. Plasma pulled this in
-    # transitively via services.desktopManager.plasma6.enable; removing Plasma
-    # dropped it silently, same as the fonts.packages gap noted in fonts.nix.
-    #
-    # udisks2 is already forced on by services.fwupd.enable (pc baseline,
-    # needed for disk firmware updates), but it's enabled explicitly here too
-    # so the desktop's dependency on it isn't implicit.
-    services.gvfs.enable = true;
+    # ── Removable media ─────────────────────────────────────────────────────
+    # udiskie (desktop-packages.nix) automounts through udisks2. It is already
+    # forced on by services.fwupd.enable (pc baseline, needed for disk
+    # firmware updates), but it's enabled explicitly here too so the desktop's
+    # dependency on it isn't implicit. gvfs (trash, network locations) is
+    # declared by the file manager feature that needs it.
     services.udisks2.enable = true;
 
     # ── Secrets ─────────────────────────────────────────────────────────────

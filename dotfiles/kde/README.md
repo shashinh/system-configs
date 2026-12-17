@@ -37,7 +37,7 @@ adding anything (see the skill, "Before committing").
 ## Revert recipe (emergency)
 
 1. In `modules/hosts/serenity/host.nix`, replace `greetd niri noctalia` in
-   the imports with `plasma` (keep `home-shashin`; `thunar` and
+   the imports with `plasma` (keep `home-shashin`; `luciole` and
    `claude-skills` can stay). The plasma feature and greetd are mutually
    exclusive.
 2. `nix flake check --no-build`, `nixos-rebuild build --flake ~/system-configs#serenity`,

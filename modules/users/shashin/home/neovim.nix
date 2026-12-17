@@ -108,11 +108,85 @@
     post_hook = 'pkill -SIGUSR1 nvim'
   '';
 
+  # ── Code navigation cheat sheet ────────────────────────────────────────
+  #
+  # LSP (active once a server attaches; :checkhealth vim.lsp to debug)
+  #   gd / gD        go to definition / declaration
+  #   grt            go to type definition
+  #   gri            go to implementation
+  #   grr            list references (quickfix)
+  #   gO             list symbols in this file
+  #   K              hover docs / type info (K again to enter the popup)
+  #   <C-s>          signature help (insert mode)
+  #   grn            rename symbol across the project
+  #   gra            code action (fixes, imports, refactors)
+  #   <C-]>          go to definition via the tag stack; <C-t> pops back
+  #
+  # Diagnostics
+  #   ]d / [d        next / previous diagnostic
+  #   ]D / [D        last / first diagnostic in the buffer
+  #   <C-w>d         show diagnostic under cursor in a popup
+  #
+  # Jumping back and forth
+  #   <C-o> / <C-i>  older / newer position in the jump list (:jumps)
+  #   ``             toggle between current and last jump position
+  #   g; / g,        older / newer position in the change list
+  #   `.             last change in this buffer
+  #   ma / `a        set mark a / jump to it (A-Z marks work across files)
+  #
+  # Moving through code
+  #   %              matching bracket / paren / brace
+  #   [( ]) [{ ]}    enclosing unmatched paren / brace
+  #   * / #          search word under cursor forward / backward
+  #   gf             open the file path under cursor
+  #
+  # Quickfix list (references, grep results, compiler errors)
+  #   ]q / [q        next / previous entry
+  #   :copen         open the list; <CR> jumps to an entry; :cclose closes
+  #
+  # Treesitter
+  #   an / in        (visual) grow selection to parent / shrink to child node
+  #   ]n / [n        (visual) select next / previous sibling node
+  #   dan, yan, can  delete / yank / change the enclosing node
+  #   :InspectTree   show the syntax tree of the buffer
+  #   :Inspect       show highlight groups under cursor
+  #
+  # Folding (treesitter-based, all open on load)
+  #   za             toggle fold under cursor
+  #   zc / zo        close / open fold;  zC / zO  recursively
+  #   zM / zR        close / open all folds
+  #   zm / zr        fold one level more / less, file-wide
+  #   zj / zk        next / previous fold
+  #   [z / ]z        start / end of current open fold
+  #
+  # Files, buffers, windows
+  #   <leader>ff     find files            <leader>fg  live grep
+  #   <leader>fb     list buffers          <leader>fh  help tags
+  #   <C-n>          toggle file tree      <leader>bd  close buffer
+  #   <C-^>          alternate (previous) buffer
+  #   <C-w>v / <C-w>s   vertical / horizontal split
+  #   <C-w>h/j/k/l   move between windows
+  #   <C-w>]         go to definition in a new split
+  #
+  # Sessions (a bare `nvim` restores the directory's last session)
+  #   <leader>qs     restore this directory's session
+  #   <leader>qS     pick a session to restore
+  #   <leader>qd     don't save a session on exit
+  # ───────────────────────────────────────────────────────────────────────
+
   programs.neovim = {
     enable = true;
 
     extraPackages = with pkgs; [
       ripgrep # backs telescope's live_grep
+      imagemagick # backs snacks.image's conversion of everything but PNG
+
+      # Language servers, enabled in the nvim-lspconfig entry below.
+      nixd
+      clang-tools # clangd (C, C++)
+      rust-analyzer
+      pyright
+      jdt-language-server # jdtls (Java)
     ];
 
     initLua = ''
@@ -120,6 +194,7 @@
       vim.cmd("set tabstop=2")
       vim.cmd("set softtabstop=2")
       vim.cmd("set shiftwidth=2")
+      vim.cmd("set rnu")
       vim.cmd("set nu")
       vim.cmd("set nocompatible")
       vim.cmd("set showmatch")
@@ -130,6 +205,8 @@
       vim.cmd("set wildmode=longest,list")
       vim.cmd("set cc=80")
       vim.cmd("set autoread")
+
+      vim.opt.mouse = "a"
 
       vim.g.mapleader = " "
       vim.g.maplocalleader = "\\"
@@ -303,6 +380,41 @@
               vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
             end,
           })
+
+          -- Treesitter folding. Covers the six languages above plus lua and
+          -- markdown, whose parsers ship with Neovim core (markdown folds by
+          -- heading). foldlevelstart=99 opens every file fully unfolded.
+          vim.o.foldlevelstart = 99
+          vim.api.nvim_create_autocmd('FileType', {
+            pattern = { 'nix', 'java', 'c', 'cpp', 'rust', 'python', 'lua', 'markdown' },
+            callback = function()
+              vim.wo[0][0].foldmethod = 'expr'
+              vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+            end,
+          })
+        '';
+      }
+
+      {
+        plugin = nvim-lspconfig;
+        type = "lua";
+        config = ''
+          -- nvim-lspconfig only contributes the lsp/<server>.lua defaults
+          -- (cmd, filetypes, root markers); vim.lsp.enable starts each
+          -- server when a matching filetype opens. The binaries come from
+          -- extraPackages above.
+          vim.lsp.enable({ 'nixd', 'clangd', 'rust_analyzer', 'pyright', 'jdtls' })
+
+          -- Neovim maps K (hover), grn, gra, grr, gri, grt and gO itself
+          -- when a server attaches; gd/gD keep their non-LSP text-search
+          -- meaning unless remapped here.
+          vim.api.nvim_create_autocmd('LspAttach', {
+            callback = function(args)
+              local opts = function(desc) return { buffer = args.buf, desc = desc } end
+              vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts('LSP definition'))
+              vim.keymap.set('n', 'gD', vim.lsp.buf.declaration, opts('LSP declaration'))
+            end,
+          })
         '';
       }
 
@@ -314,6 +426,112 @@
           -- the window (unlike :bw, which hands the freed space to whatever
           -- window is left — e.g. neo-tree filling the screen).
           vim.keymap.set('n', '<leader>bd', ':Bdelete<CR>', { desc = 'Delete buffer, keep window' })
+        '';
+      }
+
+      {
+        plugin = persistence-nvim;
+        type = "lua";
+        config = ''
+          -- Per-directory sessions: a bare `nvim` reopens the buffers,
+          -- splits, tabs and cursor positions that were open the last time
+          -- nvim exited in that directory. Sessions live in
+          -- ~/.local/state/nvim/sessions/, one per directory and git branch
+          -- (a branch without its own session falls back to the
+          -- directory's).
+          --
+          -- 'blank' and 'terminal' are left out of the defaults so special
+          -- windows (neo-tree, terminals) are dropped rather than coming
+          -- back as empty splits.
+          vim.opt.sessionoptions = { 'buffers', 'curdir', 'folds', 'help', 'tabpages', 'winsize' }
+
+          local persistence = require('persistence')
+          persistence.setup()
+
+          -- Opening a project means a bare `nvim` or a single directory
+          -- argument (`nvim .`, `nvim ~/src/foo`). With file arguments or
+          -- piped stdin (`nvim file`, git commit, `... | nvim`) nothing is
+          -- restored and saving is switched off, so a one-off edit never
+          -- overwrites the directory's session.
+          local dir = nil
+          if vim.fn.argc() == 1 and vim.fn.isdirectory(vim.fn.argv(0)) == 1 then
+            dir = vim.fn.fnamemodify(vim.fn.argv(0), ':p')
+          end
+          local project = vim.fn.argc() == 0 or dir ~= nil
+          if not project then persistence.stop() end
+          vim.api.nvim_create_autocmd('StdinReadPre', {
+            callback = function()
+              project = false
+              persistence.stop()
+            end,
+          })
+          vim.api.nvim_create_autocmd('VimEnter', {
+            -- nested, so FileType/LSP autocmds fire for the restored buffers
+            nested = true,
+            callback = function()
+              if not project then return end
+              if not dir then
+                persistence.load()
+                return
+              end
+              -- Sessions are keyed by the working directory, so the
+              -- directory given on the command line becomes it. The
+              -- argument list is cleared to keep it out of the session.
+              vim.cmd.cd(vim.fn.fnameescape(dir))
+              vim.cmd('silent! %argdelete')
+              -- neo-tree takes over the directory buffer in a scheduled
+              -- callback, swapping an empty buffer into the window. The
+              -- session has to load after that or it gets swapped out too,
+              -- hence the schedule. The tree is closed first so the session
+              -- loads into an ordinary window, then shown again in the
+              -- sidebar without taking focus.
+              vim.schedule(function()
+                vim.cmd('silent! Neotree close')
+                persistence.load()
+                if vim.v.this_session ~= "" then
+                  vim.cmd('Neotree filesystem show left')
+                end
+              end)
+            end,
+          })
+
+          vim.keymap.set('n', '<leader>qs', persistence.load, { desc = 'Restore session for this directory' })
+          vim.keymap.set('n', '<leader>qS', persistence.select, { desc = 'Pick a session to restore' })
+          vim.keymap.set('n', '<leader>qd', persistence.stop, { desc = 'Do not save a session on exit' })
+        '';
+      }
+
+      # Optional render-markdown grammars: html conceals comments, yaml
+      # renders frontmatter. markdown and markdown_inline are bundled with
+      # Neovim core, whose ftplugin/markdown.lua also starts Treesitter.
+      nvim-treesitter-parsers.html
+      nvim-treesitter-parsers.yaml
+
+      {
+        plugin = render-markdown-nvim;
+        type = "lua";
+        config = ''
+          -- 'i' is added to the default modes so the buffer stays rendered
+          -- while typing. Only the cursor line shows raw markdown.
+          require('render-markdown').setup({
+            render_modes = { 'n', 'c', 't', 'i' },
+          })
+        '';
+      }
+
+      {
+        plugin = snacks-nvim;
+        type = "lua";
+        config = ''
+          -- Only image is enabled, every other snacks module stays off.
+          -- math is off because it needs tectonic or pdflatex, neither of
+          -- which is installed here.
+          require('snacks').setup({
+            image = {
+              enabled = true,
+              math = { enabled = false },
+            },
+          })
         '';
       }
     ];

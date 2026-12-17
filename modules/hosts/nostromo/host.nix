@@ -20,10 +20,18 @@
       greetd
       niri
       noctalia
+      umbriel
       fingerprint
       printing
-      thunar
+      luciole
+      mpv
       claude-skills
+      texlive
+      backup
+      syncthing
+      developer
+      lutris
+      nix-cache-client
     ];
 
     networking.hostName = "nostromo";
