@@ -1,6 +1,6 @@
 # sops: passphrase the personal keys, then make both of them native recipients
 
-Status: **implemented 2026-12-17**, except the owner's deploy (step 7).
+Status: **implemented and deployed 2026-12-17.**
 Each step below ends with a "Done" note: what changed, how it was tested and
 any deviation.
 
@@ -153,7 +153,12 @@ sops-nix's `validateSopsFiles`).
 - `sops secrets/common.yaml` opens in the editor on both machines after one
   passphrase prompt.
 
-**Pending.**
+**Done.** Both hosts were switched to the system built from `4c2d28b`
+(`/run/current-system` matches the build on each), with no failed units. On
+serenity harmonia is active and the `nix store verify` check passes, so the
+signing key was decrypted from the re-encrypted file. The owner confirmed
+decryption works. Not checked separately: a restic backup run and the
+claude-utns wrapper on nostromo.
 
 ## Rollback
 
