@@ -3,35 +3,6 @@
     { config, lib, pkgs, ... }:
 
 {
-  # torchcodec 0.16.0 compares its mp3 encoder output against the ffmpeg CLI;
-  # with ffmpeg 9.0.1 the 8 kHz mp3 cases drift past tolerance:
-  #   FAILED test_encoders.py::TestEncoder::test_audio_against_cli[...-mp3-8000-...]
-  #     AssertionError: Tensor-likes are not close!
-  # nixpkgs already disables test_audio_against_cli on aarch64/darwin but not
-  # on x86_64-linux. Without this, torchaudio -> sentence-transformers ->
-  # open-webui all fail to build. (Ported from serenity's legacy config.)
-  # TODO: drop once nixpkgs disables these upstream (or torchcodec retunes them).
-  nixpkgs.overlays = [
-    (_: prev: {
-      pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-        (_: pyPrev: {
-          torchcodec = pyPrev.torchcodec.overrideAttrs (old: {
-            disabledTests = (old.disabledTests or []) ++ [ "test_audio_against_cli" ];
-          });
-
-          # posthog is marked broken since mcp went to 2.x, and chromadb is the
-          # only thing that drags it into open-webui. chromadb dropped its
-          # posthog usage upstream in 1.5.3, but nixpkgs still lists it.
-          # TODO: drop once https://github.com/NixOS/nixpkgs/pull/580508 lands.
-          chromadb = pyPrev.chromadb.overridePythonAttrs (old: {
-            dependencies = builtins.filter (dep: (dep.pname or "") != "posthog") old.dependencies;
-          });
-        })
-      ];
-
-    })
-  ];
-
   services.open-webui = {
     enable = true;
     host = "127.0.0.1";   # loopback only, consistent with the rest of your stack

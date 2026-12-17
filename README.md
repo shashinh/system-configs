@@ -86,7 +86,7 @@ modules/
   pc/                      shared baseline, one feature per file → flake.modules.nixos.pc
                            (boot, disko, impermanence, amd-graphics, tpm, networking,
                             locale, audio, zram, mullvad, security, nix-settings,
-                            openldap-overlay, fontconfig, xdg-portal, packages,
+                            fontconfig, xdg-portal, packages,
                             services, bluetooth, programs)
   features/                host-agnostic features, one name per file
     plasma.nix             KDE Plasma 6 + Plasma login manager
