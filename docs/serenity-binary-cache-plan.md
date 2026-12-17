@@ -1,8 +1,6 @@
 # Plan: serenity as a binary cache for nostromo
 
-Status: **implemented and built, not yet deployed or committed** (2026-12-17).
-Both hosts import their feature; steps 1–3 are done, and steps 4–5 (switch and
-confirm) are the owner's.
+Status: **deployed on both hosts** (2026-12-17, commit `52c22a2`).
 
 ## Why
 
@@ -24,7 +22,7 @@ slack, spotify, zoom, claude-code, nixos-status, nixup and the vim plugins.
 The rest (texlive-combined, the backup scripts, kernel modules-shrunk and
 initrd) are specific to nostromo and stay local.
 
-If serenity serves its store, nostromo downloads those 120 over the tailnet
+With serenity serving its store, nostromo downloads those 120 over the tailnet
 instead of building them.
 
 ## Design
@@ -52,57 +50,46 @@ instead of building them.
   - `nix-cache-server` (`server.nix`): imported by serenity.
   - `nix-cache-client` (`client.nix`): imported by nostromo.
 
-## Steps
+## Procedure
+
+Kept as the reference for rotating the key or adding a client host.
 
 ### 1. Signing key
 
-> Done 2026-12-17: generated and piped straight into `sops --encrypt` from
-> a 0600 file in /dev/shm (shredded afterwards), so the secret never appeared in
-> any output. `secrets/serenity.yaml` is encrypted for `user_shashin` and
-> `host_serenity`. Public key: `serenity-cache-1:V5eqiaIhf0Oqf2m5ys3GrDFVe+Ev4szOkuZGWLZRS14=`.
-> Deviation: the plan had the owner run this; Claude ran it without seeing
-> the secret. The commands below remain the procedure for rotation.
+The secret lives in `secrets/serenity.yaml` under `harmonia/signing-key`,
+encrypted for `user_shashin` and `host_serenity` (rule in `.sops.yaml`). The
+public key is
+`serenity-cache-1:V5eqiaIhf0Oqf2m5ys3GrDFVe+Ev4szOkuZGWLZRS14=`.
+
+To generate or rotate, without the secret ever reaching a terminal:
 
 ```bash
 cd ~/system-configs
 umask 077
-k=$(nix key generate-secret --key-name serenity-cache-1)
-echo "$k" | nix key convert-secret-to-public   # → public key, for step 2
-sops secrets/serenity.yaml                     # new file; .sops.yaml already has its rule
-#   harmonia:
-#     signing-key: <paste $k>
-unset k
-git add secrets/serenity.yaml
+tmp=$(mktemp -p /dev/shm)
+nix key generate-secret --key-name serenity-cache-2 > "$tmp"   # bump the suffix when rotating
+nix key convert-secret-to-public < "$tmp"                      # → public key, for step 2
+printf 'harmonia:\n    signing-key: %s\n' "$(cat "$tmp")" \
+  | sops --encrypt --filename-override secrets/serenity.yaml \
+         --input-type yaml --output-type yaml /dev/stdin > secrets/serenity.yaml.new \
+  && mv secrets/serenity.yaml.new secrets/serenity.yaml
+shred -u "$tmp"
 ```
 
-The key name (`serenity-cache-1`) is part of the public key. Bump the suffix
-when rotating.
+The key name is part of the public key, so clients must trust the new one
+before the server switches to it.
 
-### 2. Fill in the public key
+### 2. Public key on the client
 
-> Done 2026-12-17: `modules/features/nix-cache/client.nix`.
+`modules/features/nix-cache/client.nix`, in `extra-trusted-public-keys`. The
+public key is not a secret.
 
-In `modules/features/nix-cache/client.nix`, replace
-`serenity-cache-1:REPLACE_WITH_PUBLIC_KEY` with the output of step 1. The public
-key is not a secret.
+### 3. Wiring
 
-### 3. Wire the features
-
-> Done 2026-12-17: `nix-cache-server` added to
-> `modules/hosts/serenity/host.nix`, `nix-cache-client` to
-> `modules/hosts/nostromo/host.nix`; all new files staged.
-
-- `modules/hosts/serenity/host.nix`: add `nix-cache-server` to `imports`.
-- `modules/hosts/nostromo/host.nix`: add `nix-cache-client` to `imports`.
-- `git add modules/features/nix-cache` (a flake only sees tracked files).
+- `modules/hosts/serenity/host.nix`: `nix-cache-server` in `imports`.
+- `modules/hosts/<client>/host.nix`: `nix-cache-client` in `imports`.
 
 ### 4. Verify, then deploy
-
-> Verified 2026-12-17: `nix flake check --no-build` passed. nix-diff
-> against HEAD: serenity gains only `unit-harmonia.{service,socket}`, the
-> firewall rule and `serenity.yaml` in the sops manifest; nostromo changes only
-> `nix.conf` (plus the nix-daemon restart trigger). The serenity toplevel and
-> nostromo's `nix.conf` were built (no root needed). Deployment is pending.
 
 ```bash
 nix flake check --no-build
@@ -110,94 +97,92 @@ nix eval --raw .#nixosConfigurations.serenity.config.system.build.toplevel.drvPa
 nix eval --raw .#nixosConfigurations.nostromo.config.system.build.toplevel.drvPath
 ```
 
-Both drvPaths should change: serenity gains harmonia, a sops secret and a
-firewall rule; nostromo's `nix.conf` changes.
-
-Deploy serenity first:
+Deploy the server first:
 
 ```bash
 sudo nixos-rebuild switch --flake ~/system-configs#serenity
 curl -s http://localhost:5000/nix-cache-info     # expect StoreDir and Priority: 50
 ```
 
-nostromo's first switch is built before the client config is active. Pass the
-cache on the command line for that one run (shashin is a trusted user):
+A new client's first switch is built before its client config is active, so
+pass the cache on the command line for that one run (shashin is a trusted
+user):
 
 ```bash
-# on nostromo, after pulling the commit
 curl -s http://serenity:5000/nix-cache-info      # tailnet + MagicDNS + firewall check
 sudo nixos-rebuild switch --flake ~/system-configs#nostromo \
   --option extra-substituters http://serenity:5000 \
-  --option extra-trusted-public-keys 'serenity-cache-1:<public key>'
+  --option extra-trusted-public-keys 'serenity-cache-1:V5eqiaIhf0Oqf2m5ys3GrDFVe+Ev4szOkuZGWLZRS14='
 ```
 
 ### 5. Confirm it works
 
-First, on serenity after its switch, confirm the signing key round-trips
-(this fails if the decrypted key does not match the public key in client.nix):
+On serenity, check that the sops-decrypted key matches the public key. The
+verify passes silently, and prints "untrusted" if the keys differ:
 
 ```bash
 p=$(readlink -f /run/current-system)
-nix path-info --store http://localhost:5000 --sigs "$p" | grep -o 'serenity-cache-1:[^ ]*'
 nix store verify --store http://localhost:5000 --no-contents \
   --trusted-public-keys 'serenity-cache-1:V5eqiaIhf0Oqf2m5ys3GrDFVe+Ev4szOkuZGWLZRS14=' "$p"
 ```
 
-
-On nostromo, in the next rebuild after a nixpkgs update (serenity rebuilt
-first):
+On a client, paths fetched from serenity carry its signature:
 
 ```bash
-nix build --dry-run ~/system-configs#nixosConfigurations.nostromo.config.system.build.toplevel
+nix path-info -r --sigs /run/current-system | grep -c serenity-cache-1
 ```
 
-"will be built" should drop to the ~9 derivations specific to nostromo, plus
-the usual small config files. zotero, lanzaboote and the others should appear
-under "will be fetched" with `copying path ... from 'http://serenity:5000'` in
-the real rebuild.
-
-## Workflow change
+## Update routine
 
 Sharing works only when both hosts build the **same `flake.lock`**:
 
-1. Update the lock on one host (e.g. `nixup` on serenity), commit and push.
-2. Rebuild serenity, which builds whatever cache.nixos.org lacks.
-3. On nostromo: `git pull`, then rebuild, which fetches it all.
+1. On serenity: `nixup`, switch, then commit and push `flake.lock`.
+2. On nostromo: `git pull`, then `nixup --no-update`.
 
-If nostromo updates its own lock independently, or rebuilds before serenity
-has, it falls back to building locally, exactly as today. Nothing breaks, it
-is just slower.
+Don't run plain `nixup` on nostromo: it would update the lock on its own, and
+nothing would match serenity's builds. Before rebuilding, close any terminal
+still at a nixup `Proceed?` prompt: aborting that run (`a` or Ctrl-C) writes
+back the lock it started from. If nostromo builds a lock serenity hasn't,
+it falls back to building locally. Nothing breaks, it is just slower.
 
 ## Risks and notes
 
 - **Exposure:** any tailnet device that can reach serenity:5000 can read
-  every store path. Repo policy keeps secrets out of the store, but consider a
-  Tailscale ACL that limits port 5000 to nostromo.
+  every store path. Repo policy keeps secrets out of the store; a Tailscale
+  ACL limiting port 5000 to nostromo would close this.
 - **Garbage collection:** serenity's weekly GC (older than 30 days) can only
   remove paths that no live generation uses. Anything nostromo needs from a
   recent update is still referenced by serenity's current system.
-- **Mullvad:** both hosts run Mullvad next to Tailscale. Step 4's `curl`
-  from nostromo confirms serenity is reachable, and the existing tailnet
-  services (open-webui, llama-swap) suggest it is.
 - **Rollback:** remove the two imports and rebuild. Nothing else depends on the
   cache.
 - **Not covered:** serenity-only builds (rpcs3, the comfyui stack, gufo) have no
   second consumer, so this plan doesn't speed them up.
 
+## Open items
+
+- Restrict port 5000 to nostromo with a Tailscale ACL.
+- Editing secrets from serenity needs serenity's personal SSH key added as a
+  sops recipient (`.sops.yaml`, then `sops updatekeys secrets/*.yaml` from a
+  machine that can already decrypt).
+
 ## Implementation log
 
-- 2026-12-17: drafted `modules/features/nix-cache/server.nix` and
-  `client.nix` (not imported, not committed). Eval-tested in a throwaway
-  worktree with a placeholder `secrets/serenity.yaml`, both hosts importing the
-  features: `nix flake check --no-build` passed and both toplevels evaluated.
-  Checked the results: harmonia gets `LoadCredential =
+- 2026-12-17: drafted `modules/features/nix-cache/{server,client}.nix` and
+  eval-tested them in a throwaway worktree with a placeholder secret:
+  `nix flake check --no-build` passed; harmonia gets `LoadCredential =
   sign-key-0:/run/secrets/harmonia/signing-key`, `tailscale0` allows TCP 5000,
-  and nostromo's `nix.settings` has the extra substituter, the key,
+  and the client's `nix.settings` has the substituter, the key,
   `connect-timeout = 5` and `fallback = true`.
-- 2026-12-17: implemented steps 1–3 (see the notes under each step) and
-  verified as in step 4. Finding: on serenity, `sops --decrypt` fails for
-  every file (`common.yaml` too). serenity's `~/.ssh/id_ed25519` converts to
-  `age16yf46…`, which is not the `user_shashin` recipient (`age156a3…`), so
-  secrets can only be edited from the machine holding that key. Hosts are
-  unaffected: they decrypt with their host keys. So the round-trip check moves
-  to step 5: harmonia's signatures must verify against the public key.
+- 2026-12-17: generated the signing key straight into sops (procedure step 1;
+  the original plan had the owner do it by hand), filled in the public key,
+  wired both hosts. nix-diff against the previous commit: serenity gains only
+  `unit-harmonia.{service,socket}`, the firewall rule and `serenity.yaml` in
+  the sops manifest; nostromo changes only `nix.conf`. Committed as `52c22a2`.
+- 2026-12-17: deployed. On serenity, `nix-cache-info` answers with Priority 50,
+  and `nix store verify` passes with the public key and reports "untrusted"
+  with a random key. On nostromo, the client config is active and every path
+  it still needed came from serenity, signed `serenity-cache-1` (claude-code,
+  stremio-linux-shell, stremio-server, the lutris rootfs, the neovim wrapper);
+  the switch built only small config derivations. The larger shared builds
+  (zotero, steam, lanzaboote...) were already on nostromo from a build made
+  before the cache existed, so the next nixpkgs update is the first full test.
