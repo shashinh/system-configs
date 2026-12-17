@@ -40,6 +40,7 @@
       syncthing
       searxng
       developer
+      nix-cache-server
     ];
 
     networking.hostName = "serenity";

@@ -31,6 +31,7 @@
       syncthing
       developer
       lutris
+      nix-cache-client
     ];
 
     networking.hostName = "nostromo";
