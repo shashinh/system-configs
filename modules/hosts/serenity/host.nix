@@ -34,6 +34,7 @@
       jdownloader
       llama-swap
       podman
+      virt-manager
       gufo
       comfyui
       open-webui
