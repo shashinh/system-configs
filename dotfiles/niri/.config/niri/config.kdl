@@ -17,6 +17,10 @@ spawn-at-startup "xwayland-satellite"
 // start noctalia-shell at startup
 spawn-at-startup "noctalia"
 
+// KDE Connect tray icon (the Plasma widget's stand-in outside Plasma).
+// Also starts kdeconnectd if it isn't running yet.
+spawn-at-startup "kdeconnect-indicator"
+
 window-rule {
   // Rounded corners for a modern look.
   geometry-corner-radius 10
