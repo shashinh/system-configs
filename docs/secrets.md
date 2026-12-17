@@ -18,6 +18,40 @@ edit with their personal SSH key. Secrets are rendered at activation into
 `/run/secrets` and never enter the Nix store — verified by scanning the
 whole system closure for the plaintext value.
 
+### Who can open what
+
+The two kinds of recipient are written in different forms, and the difference
+matters (`.sops.yaml` has the details):
+
+- **Host recipients** are `age1…` keys, the `ssh-to-age` conversion of the
+  host's SSH key. sops-nix converts the host private key the same way at
+  activation.
+- **User recipients** are the plain `ssh-ed25519 …` contents of
+  `~/.ssh/id_ed25519.pub`, one per machine. The `sops` CLI uses
+  `~/.ssh/id_ed25519` only as a native SSH identity and does not convert it,
+  so a user recipient written in `age1…` form never matches. (That was the
+  state until 2026-12-17: nobody could run plain `sops` on either machine.)
+
+Both personal keys (nostromo's and serenity's) are recipients of every file.
+Both carry a **passphrase**: the ciphertext is public, so a personal key file
+is all it takes to read every secret, in every version in git history. The
+passphrase is what makes a copied key file useless and stops an unattended
+process running as the user from decrypting. sops reads the key file itself
+and prompts on the terminal; it does not use the SSH agent, so a key unlocked
+in the agent (for git and SSH) still can't decrypt without the prompt. For the
+same reason, don't let the desktop keyring store the passphrase ("unlock
+automatically at login"): any process of yours could then read it.
+
+Day to day: `sops secrets/<file>.yaml` to edit, `sops decrypt …` to read;
+each asks for the passphrase. No `keys.txt`, no `SOPS_AGE_*` variables.
+
+To let another machine's personal key edit secrets: give that key a
+passphrase, add its `.pub` contents to `.sops.yaml`, then run
+`sops updatekeys secrets/*.yaml` on a machine that can already decrypt and
+check `grep recipient: secrets/*.yaml`. To remove a recipient for security
+reasons, also `sops rotate` and replace the secret values themselves: the old
+ciphertext stays in public git history.
+
 Still to migrate: the CIFS credentials (see the inventory below), which
 remain a hand-placed file at `/home/shashin/.smb/creds`.
 
@@ -222,11 +256,14 @@ The real choices:
 
 1. Is dirty-tree-on-GUI-change a hard requirement for noctalia settings,
    or is the declarative-layer promotion workflow acceptable?
-2. Should the personal editing key be a plain age keypair (stored where?
-   `/persist`? a password manager?) or your existing GPG key
-   (`dotfiles/gnupg` suggests one exists)?
-3. Per-host secret scoping policy: encrypt everything to both hosts by
-   default, or least-privilege per host (`.sops.yaml` path rules)?
+2. ~~Should the personal editing key be a plain age keypair or your existing
+   GPG key?~~ **Settled 2026-12-17:** neither. Each machine's existing
+   personal SSH key, passphrase-protected, as a native `ssh-ed25519`
+   recipient. See "Who can open what" and
+   `docs/sops-user-recipients-plan.md`.
+3. ~~Per-host secret scoping policy.~~ **Settled:** hosts are least-privilege
+   (`secrets/<host>.yaml` is encrypted to that host only; `common.yaml` and
+   `utns.yaml` to both). The operator's personal keys open every file.
 4. Does home-manager-level secret delivery matter near-term (user-scope
    services), or is system-scope enough to start?
 5. Rotate the wallhaven key now? It has only ever existed in local files —

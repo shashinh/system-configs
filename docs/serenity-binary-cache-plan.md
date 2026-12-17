@@ -161,9 +161,8 @@ it falls back to building locally. Nothing breaks, it is just slower.
 ## Open items
 
 - Restrict port 5000 to nostromo with a Tailscale ACL.
-- Editing secrets from serenity needs serenity's personal SSH key added as a
-  sops recipient (`.sops.yaml`, then `sops updatekeys secrets/*.yaml` from a
-  machine that can already decrypt).
+- ~~Editing secrets from serenity needs serenity's personal SSH key added as a
+  sops recipient.~~ Done 2026-12-17: see `docs/sops-user-recipients-plan.md`.
 
 ## Implementation log
 

@@ -1,15 +1,33 @@
 # Who can decrypt the files under secrets/.
 #
-# Two kinds of recipients, both derived from SSH keys with `ssh-to-age`:
+# Two kinds of recipients, both SSH ed25519 keys, written in two DIFFERENT
+# forms on purpose:
 #
-#   user_*  — an operator's personal key (from ~/.ssh/id_ed25519). This is what
-#             lets a human EDIT secrets (`sops secrets/common.yaml`).
-#   host_*  — a machine's SSH host key (/etc/ssh/ssh_host_ed25519_key). This is
-#             what lets the machine DECRYPT at activation. Nothing to
-#             provision: the host key already exists after an install.
+#   user_<name>_<machine>
+#           — an operator's personal key on one machine, written as the plain
+#             contents of ~/.ssh/id_ed25519.pub (age's native ssh-ed25519
+#             recipient). This is what lets a human EDIT secrets
+#             (`sops secrets/common.yaml`): sops finds ~/.ssh/id_ed25519 by
+#             itself and asks for its passphrase. No keys.txt, no SOPS_AGE_*
+#             variables. One entry per machine, because each machine has its
+#             own personal key.
+#             Do NOT write these in `ssh-to-age` form: sops uses the SSH key
+#             only as an ssh-ed25519 identity and does not convert it, so an
+#             age1… user recipient never matches.
+#             The personal keys carry a passphrase. These files are public, so
+#             a personal key file is all it takes to read every secret; the
+#             passphrase is what stops a copied key file or an unattended
+#             process from doing so. (sops reads the key file itself; it does
+#             not use the SSH agent.)
+#   host_<machine>
+#           — a machine's SSH host key (/etc/ssh/ssh_host_ed25519_key),
+#             converted with `ssh-to-age` to an age1… X25519 recipient. This is
+#             what lets the machine DECRYPT at activation: sops-nix converts
+#             the host private key the same way. Nothing to provision: the
+#             host key already exists after an install.
 #
 # Derive a recipient:
-#   ssh-to-age -i ~/.ssh/id_ed25519.pub                        # a user
+#   cut -d' ' -f1,2 ~/.ssh/id_ed25519.pub                      # a user
 #   ssh-to-age -i /etc/ssh/ssh_host_ed25519_key.pub            # local host
 #   ssh <host> 'cat /etc/ssh/ssh_host_ed25519_key.pub' | ssh-to-age   # remote
 #
@@ -20,9 +38,12 @@
 # that cannot decrypt at activation.
 #
 # After changing this file, re-encrypt existing secrets so the new recipient
-# list takes effect:   sops updatekeys secrets/common.yaml
+# list takes effect (on a machine whose key can already open them):
+#   sops updatekeys secrets/*.yaml
+# then check `grep recipient: secrets/*.yaml` against the rules below.
 keys:
-  - &user_shashin age156a3qyzplxcgeunrfsrs9pvtw35vh2hcs9mggsl4d7699ellacxqhrdzu2
+  - &user_shashin_nostromo ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDJrCDkJUS9FSRLIyaA2aOxD5wP9n/h8pzogNOwDcTYZ
+  - &user_shashin_serenity ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO+DNKnKvaUE0GSdI3+jlAaOBgHoYDfb9CNd4pN5/zBc
   - &host_nostromo age1vjd3v2y53qzput6ake257t55ay9rtm3txt7ku7agr8emx3jzla5sxjln5l
   - &host_serenity age1qajgxlcrre6fhpxvefx3m6xcpqw2s36sqw4sks6e6exfjrsuxsfsunq3fq
 
@@ -32,7 +53,8 @@ creation_rules:
   - path_regex: secrets/common\.yaml$
     key_groups:
       - age:
-          - *user_shashin
+          - *user_shashin_nostromo
+          - *user_shashin_serenity
           - *host_nostromo
           - *host_serenity
 
@@ -40,7 +62,8 @@ creation_rules:
   - path_regex: secrets/utns\.yaml$
     key_groups:
       - age:
-          - *user_shashin
+          - *user_shashin_nostromo
+          - *user_shashin_serenity
           - *host_nostromo
           - *host_serenity
 
@@ -49,11 +72,13 @@ creation_rules:
   - path_regex: secrets/nostromo\.yaml$
     key_groups:
       - age:
-          - *user_shashin
+          - *user_shashin_nostromo
+          - *user_shashin_serenity
           - *host_nostromo
 
   - path_regex: secrets/serenity\.yaml$
     key_groups:
       - age:
-          - *user_shashin
+          - *user_shashin_nostromo
+          - *user_shashin_serenity
           - *host_serenity

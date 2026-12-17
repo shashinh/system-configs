@@ -3,8 +3,8 @@
 # Trust model: each host decrypts with its own SSH host key, converted to an
 # age identity at activation time. Nothing to provision — the host key already
 # exists after an install, and the private key never leaves the machine.
-# Humans decrypt/edit with their personal SSH key (see .sops.yaml and
-# docs/secrets.md).
+# Humans decrypt/edit with their personal, passphrase-protected SSH key, which
+# the sops CLI uses natively (see .sops.yaml and docs/secrets.md).
 #
 # Secrets never enter the Nix store. They are decrypted at activation into
 # /run/secrets (tmpfs, root-owned) and exposed to consumers by path:
