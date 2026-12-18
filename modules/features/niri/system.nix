@@ -19,6 +19,16 @@
       # portal). The GTK backend parents X11 windows fine.
       xdg.portal.config.niri."org.freedesktop.impl.portal.FileChooser" = [ "gtk" ];
 
+      # RemoteDesktop from luminous, not the GNOME portal. The GNOME backend
+      # advertises the interface but needs org.gnome.Mutter.RemoteDesktop,
+      # which niri does not provide, so every session fails to create (seen
+      # as KDE Connect's remote input doing nothing: "RemoteDesktop portal
+      # not authenticated"). luminous injects input through the wlr
+      # virtual-pointer and virtual-keyboard protocols, which niri exposes.
+      # Routing table and troubleshooting: docs/portals.md.
+      xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-luminous ];
+      xdg.portal.config.niri."org.freedesktop.impl.portal.RemoteDesktop" = [ "luminous" ];
+
       # mkForce guards against another module setting its own mkDefault
       # session (desktop-manager modules commonly do). NOTE: with the greetd
       # feature, tuigreet doesn't read this option — it remembers whichever
