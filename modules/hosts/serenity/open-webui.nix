@@ -1,7 +1,10 @@
-# Host side of the open-webui feature: publish it to the tailnet via
-# `tailscale serve`, so it is reachable at https://serenity.<tailnet>.ts.net/
-# with a Tailscale-issued cert. open-webui itself stays bound to loopback and
-# the firewall stays shut; tailscaled does the proxying.
+# Host side of the open-webui feature. Two ways in:
+#
+# - tailnet: `tailscale serve` publishes it at https://serenity.<tailnet>.ts.net/
+#   with a Tailscale-issued cert; tailscaled proxies to loopback.
+# - LAN: open-webui binds all interfaces and the firewall opens its port on
+#   the LAN NICs only, so it is at http://<serenity-lan-ip>:3000. Plain HTTP:
+#   not a secure context, so mic / some clipboard features need the tailnet URL.
 #
 # Serve config persists in tailscaled's state, so this unit just reasserts
 # it on boot / rebuild. (services.tailscale.serve is for svc: Tailscale
@@ -12,11 +15,22 @@
 # immediately and the script waits in the background until tailscale is up.
 {
   flake.modules.nixos.serenity =
-    { config, ... }:
+    { config, lib, ... }:
     let
       tailscale = "${config.services.tailscale.package}/bin/tailscale";
     in
     {
+      # The feature module binds loopback; widen it here. tailscale serve
+      # still reaches it via 127.0.0.1.
+      services.open-webui.host = lib.mkForce "0.0.0.0";
+
+      # LAN NICs only (hardware-bound, same pair moonshine uses). Not
+      # openFirewall, which would open the port on every interface.
+      networking.firewall.interfaces = {
+        wlp192s0.allowedTCPPorts = [ config.services.open-webui.port ];
+        enp191s0.allowedTCPPorts = [ config.services.open-webui.port ];
+      };
+
       systemd.services.tailscale-serve-open-webui = {
         description = "Expose open-webui on the tailnet via tailscale serve";
         after = [ "tailscaled.service" "open-webui.service" ];

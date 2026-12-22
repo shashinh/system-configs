@@ -5,7 +5,7 @@
 {
   services.open-webui = {
     enable = true;
-    host = "127.0.0.1";   # loopback only, consistent with the rest of your stack
+    host = "127.0.0.1";   # loopback by default; a host may widen it (serenity does, for the LAN)
     port = 3000;          # llama-swap already owns 8080
     openFirewall = false;
 
