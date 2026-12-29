@@ -28,6 +28,7 @@
       claude-skills
       texlive
       backup
+      truenas
       syncthing
       developer
       lutris

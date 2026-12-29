@@ -31,6 +31,7 @@
       moonshine
       lact
       nas
+      truenas
       jdownloader
       llama-swap
       podman
