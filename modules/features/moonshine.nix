@@ -75,6 +75,7 @@
           application = [
             {
               title = "Steam";
+              boxart = "${pkgs.steam}/share/icons/hicolor/256x256/apps/steam.png";
               command = [ steam "steam://open/bigpicture" ];
             }
             {
